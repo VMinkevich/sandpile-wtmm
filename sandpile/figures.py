@@ -76,8 +76,8 @@ def finish(fig, stem):
         metadata={"CreationDate": None, "Creator": "Sandpile / Python"},
     )
     png = print_figure(fig, fmt="png")
-    if stem == "phase":
-        preview = Path("output/figures/phase.png")
+    if stem in {"phase", "contrast"}:
+        preview = Path("output/figures") / f"{stem}.png"
         preview.parent.mkdir(exist_ok=True, parents=True)
         preview.write_bytes(png)
     display(

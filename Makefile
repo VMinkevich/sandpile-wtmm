@@ -3,7 +3,7 @@ RUFF ?= .venv/bin/ruff
 PRE_COMMIT ?= .venv/bin/pre-commit
 TEX ?= tectonic
 
-.PHONY: all lint format hooks test notebook paper check
+.PHONY: all lint format hooks test notebook paper metrics check
 
 all: test notebook paper check
 
@@ -26,6 +26,9 @@ notebook:
 
 paper:
 	$(PYTHON) -m sandpile.paper $(TEX)
+
+metrics:
+	$(PYTHON) -m scripts.metrics
 
 check:
 	$(PYTHON) scripts/check_outputs.py
