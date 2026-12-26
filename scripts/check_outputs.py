@@ -1,5 +1,6 @@
 """Проверка результатов проекта без повторного запуска долгих расчётов."""
 
+import re
 from base64 import b64decode
 from pathlib import Path
 
@@ -17,10 +18,12 @@ def table(stem):
     return pd.read_csv(files[0])
 
 
-def main():
-    nb = nbformat.read(ROOT / "notebooks/01_sandpile.ipynb", as_version=4)
+def check_edition(notebook, suffix):
+    """Check each edition and return the displayed data without translated headings."""
+    nb = nbformat.read(ROOT / "notebooks" / notebook, as_version=4)
     nbformat.validate(nb)
     code = [c for c in nb.cells if c.cell_type == "code"]
+    assert len(code) == 23
     assert [c.execution_count for c in code] == list(range(1, len(code) + 1))
     outputs = [o for c in code for o in c.outputs]
     assert not any(o.output_type == "error" or o.get("name") == "stderr" for o in outputs)
@@ -30,10 +33,41 @@ def main():
     for figure in figures:
         pdf_data = b64decode(figure.data["application/pdf"])
         assert pdf_data.startswith(b"%PDF-") and pdf_data.rstrip().endswith(b"%%EOF")
-    for pdf in [OUT / "pdf/sandpile.pdf", OUT / "pdf/sandpile-notebook.pdf"]:
+        name = figure.metadata["name"]
+        if name in {"phase", "contrast"}:
+            png = OUT / "figures" / f"{name}{suffix}.png"
+            assert png.read_bytes() == b64decode(figure.data["image/png"]), png.name
+    for stem in ["sandpile", "sandpile-notebook"]:
+        pdf = OUT / "pdf" / f"{stem}{suffix}.pdf"
         data = pdf.read_bytes()
         assert data.startswith(b"%PDF-") and data.rstrip().endswith(b"%%EOF"), pdf.name
 
+    # Only the headers differ between the two languages in the displayed tables.
+    tables = [
+        o.data["text/html"].split("<tbody>")[1].split("</tbody>")[0]
+        for o in outputs
+        if "text/html" in o.get("data", {})
+    ]
+    assert len(tables) == 28
+    numbers = []
+    for output in outputs:
+        if output.output_type == "stream":
+            # A different Python patch release does not change the study design.
+            text = "\n".join(
+                line for line in output.text.splitlines() if not line.startswith("Python ")
+            )
+        elif set(output.data) == {"text/plain"}:
+            text = output.data["text/plain"]
+        else:
+            continue
+        numbers.append(re.findall(r"[-+]?\d+(?:[.,]\d+)*", text))
+    return [c.cell_type for c in nb.cells], [o.metadata.name for o in figures], tables, numbers
+
+
+def main():
+    ru = check_edition("01_sandpile.ipynb", "")
+    en = check_edition("01_sandpile_en.ipynb", "-en")
+    assert ru == en, "Notebook structures, figure names or numerical outputs differ"
     inv, roll = table("inventory"), table("rolling")
     assert len(inv) == 39 and inv.n.sum() == 390_000 and inv.zero_n.sum() == 149_361
     assert len(roll) == 46_488 and not roll.duplicated(["name", "w", "t"]).any()
@@ -64,8 +98,8 @@ def main():
     repeats = table("control_sensitivity")
     assert repeats.seed.nunique() == 20 and len(repeats) == 80
     assert (repeats.contrast < 0).all()
-    print(f"Проверено ячеек кода: {len(code)}, рисунков: {n_images}, окон: {len(roll)}.")
-    print("Таблицы, события, контрасты и контрольные выборки согласованы.")
+    print(f"RU / EN · 23 code cells and 12 figures per notebook · {len(roll):,} windows.")
+    print("Проверки пройдены для обеих версий. All checks passed for both editions.")
 
 
 if __name__ == "__main__":

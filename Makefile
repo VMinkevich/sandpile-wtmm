@@ -1,11 +1,14 @@
 PYTHON ?= .venv/bin/python
 RUFF ?= .venv/bin/ruff
 PRE_COMMIT ?= .venv/bin/pre-commit
-TEX ?= tectonic
+TEX = tectonic
 
-.PHONY: all lint format hooks test notebook paper metrics check
+.PHONY: all all-en lint format hooks test notebook notebook-en paper paper-en metrics metrics-en check
 
 all: test notebook paper check
+all-en: test notebook-en paper-en check
+
+notebook-en paper-en metrics-en: EDITION = --en
 
 lint:
 	$(RUFF) check .
@@ -21,14 +24,14 @@ hooks:
 test:
 	$(PYTHON) -m pytest -q
 
-notebook:
-	$(PYTHON) scripts/run_notebook.py
+notebook notebook-en:
+	$(PYTHON) scripts/run_notebook.py $(EDITION)
 
-paper:
-	$(PYTHON) -m sandpile.paper $(TEX)
+paper paper-en:
+	$(PYTHON) -m sandpile.paper $(EDITION) $(TEX)
 
-metrics:
-	$(PYTHON) -m scripts.metrics
+metrics metrics-en:
+	$(PYTHON) -m scripts.metrics $(EDITION)
 
 check:
 	$(PYTHON) scripts/check_outputs.py

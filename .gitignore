@@ -27,9 +27,11 @@ __pycache__/
 /data/raw/*
 !/data/raw/.gitkeep
 
-# В Git остаются исходник статьи, два итоговых PDF и графики для README.
+# В Git остаются обе статьи, вычислительные приложения и графики для README.
 /report/generated/
 /output/figures/*.pdf
 /output/pdf/*.pdf
 !/output/pdf/sandpile.pdf
 !/output/pdf/sandpile-notebook.pdf
+!/output/pdf/sandpile-en.pdf
+!/output/pdf/sandpile-notebook-en.pdf

@@ -20,11 +20,29 @@ GRAY = "#50657A"
 INK = "#162F46"
 PALETTE = (BLUE, ORANGE, TEAL, PURPLE)
 LABELS = (r"WL · $c_1$", r"WL · $c_2$", r"WTMM · $\tau'(0)$", r"WTMM · $\tau''(0)$")
-METHODS = [("wl", "Лидеры", BLUE, "o"), ("wt", "WTMM", ORANGE, "s")]
+_language = "ru"
 
 
-def style():
-    """Общая типографика, включая кириллицу в PDF."""
+def _label(ru, en):
+    return en if _language == "en" else ru
+
+
+def _coefficient_title(k):
+    if k == 1:
+        return _label("А   Первый коэффициент", "A   First coefficient")
+    return _label("Б   Второй коэффициент", "B   Second coefficient")
+
+
+def _methods():
+    return [("wl", _label("Лидеры", "WL"), BLUE, "o"), ("wt", "WTMM", ORANGE, "s")]
+
+
+def style(language="ru"):
+    """Set plot language and typography for the current notebook kernel."""
+    global _language
+    if language not in {"ru", "en"}:
+        raise ValueError(f"Unknown plot language {language!r}")
+    _language = language
     mpl.rcParams.update(
         {
             "font.family": "DejaVu Sans",
@@ -77,7 +95,8 @@ def finish(fig, stem):
     )
     png = print_figure(fig, fmt="png")
     if stem in {"phase", "contrast"}:
-        preview = Path("output/figures") / f"{stem}.png"
+        suffix = _label("", "-en")
+        preview = Path("output/figures") / f"{stem}{suffix}.png"
         preview.parent.mkdir(exist_ok=True, parents=True)
         preview.write_bytes(png)
     display(
@@ -101,9 +120,9 @@ def traces(series, info):
         )
         ax.set_xticks(np.arange(0, 10001, 2000))
     for ax in axes[-1]:
-        ax.set_xlabel("Шаг, t")
+        ax.set_xlabel(_label("Шаг, t", "Step, t"))
     for ax in axes[:, 0]:
-        ax.set_ylabel("Активность")
+        ax.set_ylabel(_label("Активность", "Activity"))
     return fig
 
 
@@ -127,7 +146,7 @@ def heatmap(blocks):
     ax.grid(False)
     for i in [8.5, 18.5, 28.5]:
         ax.axhline(i, color="white", lw=1.7)
-    ax.set(xlabel="Шаг, t", xticks=np.arange(0, 10001, 1000))
+    ax.set(xlabel=_label("Шаг, t", "Step, t"), xticks=np.arange(0, 10001, 1000))
     ax.tick_params(axis="y", length=0)
     bar = fig.colorbar(
         im,
@@ -138,7 +157,10 @@ def heatmap(blocks):
         format=PercentFormatter(1),
         ticks=np.arange(0, 1.01, 0.2),
     )
-    bar.set_label("Доля шагов с ненулевой активностью", labelpad=10)
+    bar.set_label(
+        _label("Доля шагов с ненулевой активностью", "Fraction of steps with positive activity"),
+        labelpad=10,
+    )
     return fig
 
 
@@ -152,28 +174,37 @@ def distribution(series):
             ax.step(values, np.cumsum(counts) / len(data), where="post", label=name, color=color)
         axes[1, 0].plot(np.arange(len(ac)), ac, color=color)
         axes[1, 1].loglog(f, power, color=color, lw=0.9)
-    for i, subtitle in enumerate(["Весь ряд", "Шаги 6001–10 000"]):
+    for i, subtitle in enumerate(
+        [_label("Весь ряд", "Full series"), _label("Шаги 6001–10 000", "Steps 6,001–10,000")]
+    ):
         ax = axes[0, i]
         ax.set(
-            title=f"{'АБ'[i]}   {subtitle}",
+            title=f"{_label('АБ', 'AB')[i]}   {subtitle}",
             xscale="symlog",
-            xlabel="Активность",
+            xlabel=_label("Активность", "Activity"),
             xticks=[0, 1, 2, 5, 10, 25, 50, 100],
             ylim=(-0.03, 1.05),
         )
         ax.set_xticklabels(["0", "1", "2", "5", "10", "25", "50", "100"])
         ax.set_ylabel(r"$P(X\leq x)$")
     axes[0, 1].legend(loc="lower right", ncol=4, columnspacing=0.8, bbox_to_anchor=(1, 1.12))
-    axes[1, 0].set(title="В   Автокорреляция", xlabel="Лаг, шагов", ylabel="ACF", xlim=(0, 60))
+    axes[1, 0].set(
+        title=_label("В   Автокорреляция", "C   Autocorrelation"),
+        xlabel=_label("Лаг, шагов", "Lag (steps)"),
+        ylabel="ACF",
+        xlim=(0, 60),
+    )
     axes[1, 1].set(
-        title="Г   Спектр Уэлча", xlabel="Частота, циклов на шаг", ylabel="Мощность / частота"
+        title=_label("Г   Спектр Уэлча", "D   Welch power spectrum"),
+        xlabel=_label("Частота, циклов на шаг", "Frequency (cycles per step)"),
+        ylabel=_label("Мощность / частота", "Power per unit frequency"),
     )
     return fig
 
 
 def scale_diagram(x):
     fig, axes = plt.subplots(1, 2, figsize=(8.1, 2.45), layout="constrained")
-    for lev, (_, label, c, marker) in zip([leaders(x), skeleton(x)[::2]], METHODS, strict=True):
+    for lev, (_, label, c, marker) in zip([leaders(x), skeleton(x)[::2]], _methods(), strict=True):
         _, mean, var = log_stats(lev)
         t = np.arange(4)
         for i, y in enumerate([mean, var]):
@@ -184,11 +215,13 @@ def scale_diagram(x):
             ax.set(
                 xticks=t,
                 xticklabels=["2 / 1", "4 / 2", "8 / 4", "16 / 8"],
-                xlabel="Масштаб WL / WTMM",
+                xlabel=_label("Масштаб WL / WTMM", "Scale (WL / WTMM)"),
             )
             ax.margins(x=0.1)
-    axes[0].set_title(r"А   Среднее логарифма, $C_1$")
-    axes[1].set_title(r"Б   Дисперсия логарифма, $C_2$")
+    axes[0].set_title(_label(r"А   Среднее логарифма, $C_1$", r"A   Mean log amplitude, $C_1$"))
+    axes[1].set_title(
+        _label(r"Б   Дисперсия логарифма, $C_2$", r"B   Variance of log amplitudes, $C_2$")
+    )
     axes[0].legend(loc="upper left")
     return fig
 
@@ -206,7 +239,7 @@ def wtmm_diagram(x, left):
         layout="constrained",
     )
     axes[0].plot(np.arange(1, 257) + left, v, color=INK, lw=1.1)
-    axes[0].set(ylabel="Активность", xlim=(left + 1, left + 256))
+    axes[0].set(ylabel=_label("Активность", "Activity"), xlim=(left + 1, left + 256))
     for i, z in enumerate(levels):
         if i:
             origin = levels[i - 1].pos[z.parent]
@@ -226,8 +259,8 @@ def wtmm_diagram(x, left):
         yticks=[0, 2, 4, 6],
         yticklabels=[1, 2, 4, 8],
         ylim=(-0.4, 6.5),
-        ylabel="Масштаб a",
-        xlabel="Шаг, t",
+        ylabel=_label("Масштаб a", "Scale a"),
+        xlabel=_label("Шаг, t", "Step, t"),
     )
     return fig
 
@@ -247,8 +280,16 @@ def spectra(x, s, w=512):
             label=f"{end - w + 1}–{end}",
         )
         axes[1].scatter(z["alpha"][20], z["f"][20], marker=marker, s=30, color=color)
-    axes[0].set(title=r"А   Наклоны $\tau(q)$", xlabel="Порядок q", ylabel=r"$\tau(q)$")
-    axes[1].set(title="Б   Спектр сингулярностей", xlabel=r"$\alpha$", ylabel=r"$f(\alpha)$")
+    axes[0].set(
+        title=_label(r"А   Наклоны $\tau(q)$", r"A   Scaling exponents $\tau(q)$"),
+        xlabel=_label("Порядок q", "Moment order q"),
+        ylabel=r"$\tau(q)$",
+    )
+    axes[1].set(
+        title=_label("Б   Спектр сингулярностей", "B   Singularity spectrum"),
+        xlabel=r"$\alpha$",
+        ylabel=r"$f(\alpha)$",
+    )
     axes[1].legend(loc="lower left", bbox_to_anchor=(0.19, 0.0), fontsize=7.8)
     return fig
 
@@ -262,20 +303,24 @@ def rolling_plot(rolling, info, name="BTW", w=512):
         ax.axvspan(split - w, split, color=ORANGE, alpha=0.09, lw=0)
         ax.axvline(split, ls="--", color=GRAY, lw=1.1)
         ax.set_xlim(0, 10000)
-    axes[0].plot(g.t, 1 - g.zero, color=TEAL, label="Активные шаги")
-    axes[0].plot(g.t, g.zero_leaders, color=PURPLE, label="Нулевые лидеры")
-    axes[0].set_ylabel("Доля")
+    axes[0].plot(g.t, 1 - g.zero, color=TEAL, label=_label("Активные шаги", "Active steps"))
+    axes[0].plot(g.t, g.zero_leaders, color=PURPLE, label=_label("Нулевые лидеры", "Zero leaders"))
+    axes[0].set_ylabel(_label("Доля", "Fraction"))
     axes[0].yaxis.set_major_formatter(PercentFormatter(1))
     axes[0].legend(ncol=2, loc="upper center", bbox_to_anchor=(0.5, 1.32))
     for k in (1, 2):
-        for method, label, c, _ in METHODS:
+        for method, label, c, _ in _methods():
             axes[k].plot(g.t, g[f"{method}_c{k}"], lw=1.15, color=c, label=label)
         axes[k].set_ylabel(
-            ["", r"$c_1$ и $\tau^{\prime}(0)$", r"$c_2$ и $\tau^{\prime\prime}(0)$"][k]
+            [
+                "",
+                _label(r"$c_1$ и $\tau^{\prime}(0)$", r"$c_1$ and $\tau^{\prime}(0)$"),
+                _label(r"$c_2$ и $\tau^{\prime\prime}(0)$", r"$c_2$ and $\tau^{\prime\prime}(0)$"),
+            ][k]
         )
     axes[2].axhline(0, color=GRAY, lw=0.7)
     axes[2].legend(ncol=2, loc="upper right")
-    axes[2].set_xlabel("Последний шаг окна, t")
+    axes[2].set_xlabel(_label("Последний шаг окна, t", "Window end, t"))
     return fig
 
 
@@ -284,11 +329,15 @@ def phase_plot(phase):
     med = g.groupby(["name", "h"])[list(COEFS)].median().groupby("h").median()
     fig, axes = plt.subplots(1, 2, figsize=(8.1, 2.45), layout="constrained")
     for k, ax in enumerate(axes, 1):
-        for method, label, color, marker in METHODS:
+        for method, label, color, marker in _methods():
             ax.plot(med.index, med[f"{method}_c{k}"], color=color, marker=marker, ms=3, label=label)
-        ax.set(xticks=[1, 4, 8, 12, 16, 20, 24, 28, 32], xlabel="Сдвиг h, шагов", ylim=(0, None))
-        ax.set_title(("А   Первый" if k == 1 else "Б   Второй") + " коэффициент")
-    axes[0].set_ylabel("Медиана модуля изменения")
+        ax.set(
+            xticks=[1, 4, 8, 12, 16, 20, 24, 28, 32],
+            xlabel=_label("Сдвиг h, шагов", "Shift h (steps)"),
+            ylim=(0, None),
+        )
+        ax.set_title(_coefficient_title(k))
+    axes[0].set_ylabel(_label("Медиана модуля изменения", "Median absolute change"))
     axes[0].legend(loc="lower right", bbox_to_anchor=(1, 1.12), ncol=2)
     return fig
 
@@ -298,7 +347,7 @@ def calibration(brownian, mask):
     for j, k in enumerate([1, 2]):
         for i, (frame, by) in enumerate([(brownian, "w"), (mask, "p")]):
             ax = axes[i, j]
-            for method, label, c, marker in METHODS:
+            for method, label, c, marker in _methods():
                 g = frame.groupby(by)[f"{method}_c{k}"]
                 a = g.median()
                 ax.plot(a.index, a, color=c, label=label, marker=marker)
@@ -309,17 +358,22 @@ def calibration(brownian, mask):
                 ax.axhline(0.5 if k == 1 else 0, ls="--", color=GRAY, lw=0.9)
                 ax.set_xscale("log", base=2)
                 ax.set_xticks(a.index, [str(w) for w in a.index])
-                ax.set_xlabel("Ширина окна W")
+                ax.set_xlabel(_label("Ширина окна W", "Window length W"))
             else:
                 ax.set(
-                    xlabel="Вероятность сохранить значение p", xticks=[0.05, 0.25, 0.50, 0.75, 1]
+                    xlabel=_label("Вероятность сохранить значение p", "Retention probability p"),
+                    xticks=[0.05, 0.25, 0.50, 0.75, 1],
                 )
                 ax.xaxis.set_major_formatter(PercentFormatter(1))
-    for j, label in enumerate(["первый", "второй"]):
-        axes[0, j].set_title(f"Броуновское движение · {label}")
-        axes[1, j].set_title(f"Маска AR(1) · {label}")
-    axes[0, 0].set_ylabel("Коэффициент")
-    axes[1, 0].set_ylabel("Коэффициент")
+    for j, label in enumerate(
+        [_label("первый", "first coefficient"), _label("второй", "second coefficient")]
+    ):
+        axes[0, j].set_title(
+            _label(f"Броуновское движение · {label}", f"Brownian motion · {label}")
+        )
+        axes[1, j].set_title(_label(f"Маска AR(1) · {label}", f"Masked AR(1) · {label}"))
+    axes[0, 0].set_ylabel(_label("Коэффициент", "Coefficient"))
+    axes[1, 0].set_ylabel(_label("Коэффициент", "Coefficient"))
     axes[0, 1].legend(loc="lower right", bbox_to_anchor=(1, 1.12), ncol=2)
     return fig
 
@@ -329,14 +383,36 @@ def event_example(series, labels, name="FE", w=256):
     x, e = series[name], int(event.e)
     t = np.arange(e - 2 * w, e + 80)
     fig, ax = plt.subplots(figsize=(8.1, 2.2), layout="constrained")
-    ax.axvspan(e - 2 * w, e - w, color=BLUE, alpha=0.11, lw=0, label="Раннее окно")
-    ax.axvspan(e - w, e, color=ORANGE, alpha=0.12, lw=0, label="Ближнее окно")
+    ax.axvspan(
+        e - 2 * w,
+        e - w,
+        color=BLUE,
+        alpha=0.11,
+        lw=0,
+        label=_label("Раннее окно", "Earlier window"),
+    )
+    ax.axvspan(
+        e - w, e, color=ORANGE, alpha=0.12, lw=0, label=_label("Ближнее окно", "Later window")
+    )
     ax.plot(t, x[t - 1], lw=1.15, color=INK)
-    ax.axhline(event.threshold, color=GRAY, lw=0.95, ls="--", label=f"Порог {event.threshold:.0f}")
+    ax.axhline(
+        event.threshold,
+        color=GRAY,
+        lw=0.95,
+        ls="--",
+        label=_label(f"Порог {event.threshold:.0f}", f"Threshold {event.threshold:.0f}"),
+    )
     ax.axvline(e, color=ORANGE, lw=1.05)
-    ax.scatter(e, x[e - 1], color=ORANGE, s=22, zorder=5, label=f"Событие {e}")
+    ax.scatter(
+        e, x[e - 1], color=ORANGE, s=22, zorder=5, label=_label(f"Событие {e}", f"Event at {e}")
+    )
     ax.legend(loc="lower center", ncol=4, bbox_to_anchor=(0.5, 1.0))
-    ax.set(xlabel="Шаг, t", ylabel=f"Активность {name}", xlim=(t.min(), t.max()), ylim=(0, None))
+    ax.set(
+        xlabel=_label("Шаг, t", "Step, t"),
+        ylabel=_label(f"Активность {name}", f"{name} activity"),
+        xlim=(t.min(), t.max()),
+        ylim=(0, None),
+    )
     return fig
 
 
@@ -346,8 +422,8 @@ def profiles(windows):
     fig, axes = plt.subplots(2, 2, figsize=(8.1, 4.55), layout="constrained", sharex=True)
     for ax, key, label in zip(axes.flat, COEFS, LABELS, strict=True):
         for kind, title, color, marker in [
-            ("event", "Всплеск", BLUE, "o"),
-            ("control", "Контроль", ORANGE, "s"),
+            ("event", _label("Всплеск", "Burst"), BLUE, "o"),
+            ("control", _label("Контроль", "Control"), ORANGE, "s"),
         ]:
             p = sub[sub.kind == kind].pivot(index=["name", "e"], columns="gap", values=key)
             p = p.sub(p[256], axis=0).groupby("name").median()
@@ -357,9 +433,9 @@ def profiles(windows):
         ax.set_xticks(np.arange(len(med)), med.index)
         ax.set_title(label)
     for ax in axes[-1, :]:
-        ax.set_xlabel("Пропущено шагов до события, g")
+        ax.set_xlabel(_label("Пропущено шагов до события, g", "Gap before the event, g (steps)"))
     for ax in axes[:, 0]:
-        ax.set_ylabel("Изменение")
+        ax.set_ylabel(_label("Изменение", "Change"))
     axes[0, 1].legend(loc="lower right", bbox_to_anchor=(1, 1.12), ncol=2)
     return fig
 
@@ -370,7 +446,7 @@ def contrast_plot(delta):
     diff = med.xs("event", level="kind") - med.xs("control", level="kind")
     fig, axes = plt.subplots(1, 2, figsize=(8.1, 2.6), layout="constrained", sharey=True)
     for ax, k in zip(axes, [1, 2], strict=True):
-        for j, (method, _, color, _) in enumerate(METHODS):
+        for j, (method, _, color, _) in enumerate(_methods()):
             y = 1 - j
             values = diff[f"{method}_c{k}"].sort_values()
             offset = 0.07 * (np.arange(len(values)) % 5 - 2)
@@ -380,9 +456,9 @@ def contrast_plot(delta):
         ax.axvline(0, color=GRAY, ls="--", lw=0.85)
         ax.set(
             yticks=[0, 1],
-            yticklabels=["WTMM", "Лидеры"],
+            yticklabels=["WTMM", _label("Лидеры", "WL")],
             ylim=(-0.45, 1.45),
-            xlabel="Разность изменений",
+            xlabel=_label("Разность изменений", "Event minus control change"),
         )
-        ax.set_title(("А   Первый" if k == 1 else "Б   Второй") + " коэффициент")
+        ax.set_title(_coefficient_title(k))
     return fig

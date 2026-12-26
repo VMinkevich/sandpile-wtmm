@@ -1,8 +1,8 @@
 """Сборка статьи из сохранённых результатов без повторного запуска эксперимента."""
 
+import argparse
 import shutil
 import subprocess
-import sys
 from base64 import b64decode
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,11 +12,6 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "output" / "tables"
-NOTEBOOK = ROOT / "notebooks" / "01_sandpile.ipynb"
-
-
-def _num(v, digits=3):
-    return "$" + f"{v:.{digits}f}".replace(".", "{,}") + "$"
 
 
 def _write(dest, stem, rows):
@@ -24,8 +19,15 @@ def _write(dest, stem, rows):
     (dest / f"{stem}.tex").write_text(text + "\n", encoding="utf-8")
 
 
-def export_tables(dest):
+def export_tables(dest, *, english=False):
     """Форматируем ровно те сводки, которые отображены в ноутбуке."""
+
+    def number(v, digits=3):
+        value = f"{v:.{digits}f}"
+        if not english:
+            value = value.replace(".", "{,}")
+        return f"${value}$"
+
     info = pd.read_csv(TABLES / "inventory.csv")
     counts = pd.read_csv(TABLES / "event_counts.csv")
     coverage = pd.read_csv(TABLES / "coverage.csv")
@@ -40,12 +42,12 @@ def export_tables(dest):
         [
             [
                 r"\textsf{" + r.name.replace("_", r"\_") + "}",
-                _num(r.mean, 2),
-                _num(r.zero_pct, 1),
+                number(r.mean, 2),
+                number(r.zero_pct, 1),
                 int(r.max),
                 r.split,
-                _num(r.gain, 2),
-                _num(r.tail_ac1, 2),
+                number(r.gain, 2),
+                number(r.tail_ac1, 2),
                 int(r.threshold),
                 r.events,
             ]
@@ -59,11 +61,11 @@ def export_tables(dest):
             [
                 r.w,
                 r.n,
-                _num(r.wl, 1),
-                _num(r.wt, 1),
-                _num(r.concave, 1),
-                _num(r.wl_r2, 2),
-                _num(r.wt_r2, 2),
+                number(r.wl, 1),
+                number(r.wt, 1),
+                number(r.concave, 1),
+                number(r.wl_r2, 2),
+                number(r.wt_r2, 2),
             ]
             for r in coverage[coverage.group == "main"].itertuples()
             if r.part == "all"
@@ -77,7 +79,7 @@ def export_tables(dest):
                 r.w,
                 r.change[5:],
                 f"{r.pairs}/{r.n}",
-                *[_num(v, 4) for v in [r.wl_c1, r.wt_c1, r.wl_c2, r.wt_c2]],
+                *[number(v, 4) for v in [r.wl_c1, r.wt_c1, r.wl_c2, r.wt_c2]],
             ]
             for r in shifts.itertuples()
             if r.group == "main" and r.change.startswith("shift")
@@ -92,11 +94,11 @@ def export_tables(dest):
                 r.w,
                 labels[r.metric],
                 r.files,
-                _num(r.event, 4),
-                _num(r.control, 4),
-                _num(r.contrast, 4),
-                _num(r.q25, 4),
-                _num(r.q75, 4),
+                number(r.event, 4),
+                number(r.control, 4),
+                number(r.contrast, 4),
+                number(r.q25, 4),
+                number(r.q75, 4),
                 r.positive,
             ]
             for r in contrasts.itertuples()
@@ -106,7 +108,12 @@ def export_tables(dest):
         dest,
         "threshold",
         [
-            [_num(q * 100, 1), g.events.iloc[0], g.files.iloc[0], *[_num(v, 4) for v in g.contrast]]
+            [
+                number(q * 100, 1),
+                g.events.iloc[0],
+                g.files.iloc[0],
+                *[number(v, 4) for v in g.contrast],
+            ]
             for q, g in thresholds.groupby("q")
         ],
     )
@@ -117,12 +124,12 @@ def export_tables(dest):
             [
                 r.name,
                 r.t,
-                _num(100 * r.zero, 1),
-                _num(r.wl_c1),
-                _num(r.wl_c2),
-                _num(r.wt_c1),
-                _num(r.wt_c2),
-                _num(r.wt_span) if r.wt_concave else "---",
+                number(100 * r.zero, 1),
+                number(r.wl_c1),
+                number(r.wl_c2),
+                number(r.wt_c1),
+                number(r.wt_c2),
+                number(r.wt_span) if r.wt_concave else "---",
             ]
             for r in presplit.itertuples()
             if r.name in ["BTW", "FE", "MA", "SFE"]
@@ -130,9 +137,10 @@ def export_tables(dest):
     )
 
 
-def export_figures(dest):
+def export_figures(dest, *, english=False):
     """Извлекаем векторные графики по именам, независимо от порядка ячеек."""
-    notebook = nbformat.read(NOTEBOOK, as_version=4)
+    name = "01_sandpile_en.ipynb" if english else "01_sandpile.ipynb"
+    notebook = nbformat.read(ROOT / "notebooks" / name, as_version=4)
     for cell in notebook.cells:
         for output in cell.get("outputs", []):
             encoded = output.get("data", {}).get("application/pdf")
@@ -144,20 +152,25 @@ def export_figures(dest):
             (dest / f"{name}.pdf").write_bytes(b64decode(encoded))
 
 
-def build_paper(compiler):
+def build_paper(compiler, *, english=False):
     """Все таблицы, рисунки и вспомогательные файлы живут только во время сборки."""
-    target = ROOT / "output" / "pdf" / "sandpile.pdf"
+    stem = "sandpile-en" if english else "sandpile"
+    target = ROOT / "output" / "pdf" / f"{stem}.pdf"
     with TemporaryDirectory(prefix="sandpile-") as directory:
         work = Path(directory)
         generated = work / "generated"
         generated.mkdir()
-        export_tables(generated)
-        export_figures(generated)
-        source = shutil.copy(ROOT / "report" / "sandpile.tex", work)
+        export_tables(generated, english=english)
+        export_figures(generated, english=english)
+        source = shutil.copy(ROOT / "report" / f"{stem}.tex", work)
         subprocess.run([*compiler, source], cwd=work, check=True)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(work / target.name, target)
 
 
 if __name__ == "__main__":
-    build_paper(sys.argv[1:] or ["tectonic"])
+    parser = argparse.ArgumentParser(description="Build the paper from the saved analysis.")
+    parser.add_argument("--en", action="store_true", help="Build the English edition")
+    parser.add_argument("compiler", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    build_paper(args.compiler or ["tectonic"], english=args.en)

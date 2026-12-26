@@ -1,0 +1,390 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[letterpaper,left=25mm,right=21mm,top=19mm,bottom=29mm,footskip=11mm]{geometry}
+\usepackage{fontspec}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,booktabs,graphicx,caption,hyperref}
+\setmainfont{cmunrm.otf}[ItalicFont=cmunti.otf,BoldFont=cmunbx.otf,BoldItalicFont=cmunbi.otf]
+\hypersetup{hidelinks,bookmarksopen=true,bookmarksnumbered=true,
+  pdftitle={Wavelet Leaders and WTMM in a Sandpile Cellular Automaton},
+  pdfauthor={Vitaly Minkevich},
+  pdfsubject={HSE University. MSc in Artificial Intelligence, Year 2. Course project 2}}
+\pagestyle{plain}
+\numberwithin{equation}{section}
+\captionsetup{font=small,labelfont=normalfont,labelsep=period,skip=7pt}
+\addto\captionsenglish{\renewcommand{\contentsname}{Contents}
+  \renewcommand{\refname}{References}}
+\makeatletter
+\newcommand{\rows}[1]{\@@input generated/#1.tex }
+\makeatother
+\newcommand{\pic}[3][1]{\par\begin{figure}[!htbp]
+  \linespread{1.04}\selectfont\centering
+  \includegraphics[width=#1\linewidth]{generated/#2.pdf}
+  \caption{#3}\label{fig:#2}\end{figure}}
+\newcommand{\tabhead}[1]{\par\begin{table}[!htbp]
+  \linespread{1.04}\selectfont\centering\caption{#1}\small
+  \renewcommand{\arraystretch}{1.12}}
+\newcommand{\tabend}{\end{table}}
+\newcommand{\ns}{\textrm{\_ns}}
+\newcommand{\med}{\operatorname{med}}
+\newcommand{\ee}{\mathrm{e}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi.org/#1}}
+\setlength{\parindent}{1.5em}
+\setlength{\emergencystretch}{2em}
+\setlength{\intextsep}{14pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{16pt plus 2pt minus 2pt}
+\setlength{\floatsep}{15pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.85}
+\renewcommand{\textfraction}{.10}
+\renewcommand{\floatpagefraction}{.75}
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+
+\begin{document}
+\pdfbookmark[1]{Title page}{cover}
+\vspace*{47pt}
+\begin{center}
+  {\fontsize{21}{26}\selectfont\textsc{Wavelet Leaders and WTMM}\\[21pt]
+   \textsc{in a Sandpile Cellular Automaton}\par}
+  \vspace{32pt}
+  {\large Vitaly \textsc{Minkevich}\par}
+  \vspace{14pt}
+  {\large HSE University\par}
+  \vspace{10pt}
+  MSc in Artificial Intelligence, Year 2\par
+  \vspace{14pt}
+  26 December 2026\par
+  \vspace{36pt}
+  \begin{minipage}{.885\linewidth}
+    \centering\small\textbf{Abstract}\par
+    \vspace{16pt}
+    \linespread{1.73}\small\selectfont
+    \setlength{\parindent}{1.5em}
+    \leftskip=0pt\rightskip=0pt\parfillskip=0pt plus 1fil
+    We study how the length and position of a window affect multifractal
+    estimates in 39 time series of unstable site counts from a sandpile cellular
+    automaton. We compare wavelet leaders (WL) and the wavelet transform
+    modulus maxima (WTMM) method across 46\,488 windows of 128 to 1024 steps.
+    In the later segment of the 32 main series, WL yielded estimates in all
+    128-step windows and WTMM in 55.1\,\%. With 256-step windows, WTMM was
+    more stable under a one-step shift and WL under a 32-step shift.
+    Across 116 threshold bursts, the median changes in the second coefficients
+    relative to controls were $-0.0120$ for WL and $-0.0112$ for WTMM.
+    The direction of change varied across series and event definitions.
+    These data do not support a decline in the second coefficient as a
+    universal precursor of avalanches.\par
+  \end{minipage}
+\end{center}
+\clearpage
+
+\pdfbookmark[1]{Contents}{contents}
+{\linespread{1.12}\selectfont\tableofcontents\par}
+\clearpage
+
+\linespread{1.55}\selectfont
+
+\section{Introduction}
+In models of self-organized criticality (SOC), the slow addition of sand can trigger rapid redistribution among neighboring sites \cite{bak}. The search for early warning signals involves two distinct phenomena, a transition to sustained high activity and individual bursts within that regime. An indicator that separates the regimes well may change very little before a particular burst.
+
+Dmitriev et al.\ \cite{dmitriev} studied wavelet leader log-cumulants as indicators that a sandpile automaton is approaching a critical state. Here we ask how stable those estimates are when a short observation window moves. We compare them with estimates from the wavelet transform modulus maxima (WTMM) method, which links local maxima of the wavelet transform modulus across adjacent scales \cite{muzy}.
+
+\subsection{The observed quantity}
+Let $z_i(t)$ denote the load at site $i$ and $z_i^\ast$ its instability threshold. In a simple threshold model, the observer sees the aggregate count
+\begin{equation}
+  I_i(t)=\mathbf{1}\{z_i(t)\ge z_i^\ast\}, \qquad
+  X_t=N_{\mathrm{unstable}}(t)=\sum_{i=1}^{N} I_i(t).
+\end{equation}
+Under parallel updates, suppose each active site topples once per step and sends one unit to each neighbor. The balance equation is then
+\begin{equation}
+ z_i(t+1)=z_i(t)+\eta_i(t)-d_i I_i(t)+\sum_j A_{ji} I_j(t).
+\end{equation}
+Here $\eta_i$ denotes external input, $d_i$ the total outflow and $A_{ji}$ the connection from $j$ to $i$. Dissipation occurs if $d_i>\sum_j A_{ij}$. The exact rules that generated the observed series are unknown.
+
+The count $X_t$ alone cannot uniquely determine the spatial structure of an avalanche.
+
+\clearpage
+\section{Data and exploratory analysis}
+\subsection{Dataset structure}
+Each of the 39 headerless CSV files contains a single column of 10\,000 nonnegative integers. Step $t$ is the row number, starting at one. Among 390\,000 observations, 149\,361 are zero (38.30\,\%). There are no missing values or duplicate series. We retain all zeros because they record an absence of activity.
+
+The filenames define four families. BTW has nine files and FE, MA and SFE have ten each. Their respective maxima are 343, 81, 131 and 21. The documentation provides no driving rules, automaton versions, lattice parameters or random seeds. We use filenames as series identifiers. Whether each variant reaches SOC remains unknown.
+
+\pic[.91]{heatmap}{Activity across all realizations. Each cell shows the fraction of steps with $X_t>0$ in a block of 250 consecutive steps. Bold labels identify the seven series with the \ns{} suffix.}
+\clearpage
+\subsection{Sparsity and shared initial segments}
+Over steps 6001--10\,000 the fraction of zeros ranges from 81.7 to 86.8\,\% in the seven \ns{} series and from 0 to 30.075\,\% in the remaining 32. We take these 32 series as the main group. We apply the same algorithms to the sparse series and report their results separately.
+
+BTW and FE share their first 4353 values, including 613 positive observations. BTW\_ad and FE\_ad share 3035 values, including 657 positive observations. These common segments complicate the assessment of variability across realizations. We therefore interpret the summaries as descriptive statistics. Overlapping windows also induce dependence.
+
+\subsection{Change in mean activity}
+For a retrospective reference point, we fit two constants to each series. Given a split after row $s$, the two sample means minimize the sum of squared residuals. Substituting these means and subtracting the residual sum of squares from the total gives
+\begin{equation}
+G(s)=\frac{s(n-s)}{n}(\bar X_{1:s}-\bar X_{s+1:n})^2
+=\frac{n}{s(n-s)}\bigg[\sum_{i=1}^{s}(X_i-\bar X)\bigg]^2,\qquad
+\hat s=\arg\max_{1\le s<n}G(s).
+\end{equation}
+\pic[.90]{traces}{Four base series. The dark line connects means over successive 100-step blocks. The dashed line marks the split $\hat s$. The vertical scales differ.}
+\clearpage
+In BTW the means before and after the split at $\hat s=5405$ are 2.16 and 95.04. The model explains 91.7\,\% of the variation in BTW, 60.9\,\% in FE, 64.1\,\% in MA and 22.3\,\% in SFE. The median for the \ns{} group is 3.5\,\%. Even a weak change in mean produces a maximum of $G(s)$, so $\hat s$ has no independent status as a physical event label.
+
+\subsection{Activity distributions and temporal dependence}
+Zeros account for 38.43\,\% of the full BTW record. All of its last 4000 observations are positive. In SFE, zeros account for 50.01\,\% of the full record and 27.55\,\% of the last 4000 steps.
+
+\pic[.91]{distribution}{A, B. Empirical distributions for the full record and the later segment. The horizontal axis is linear near zero and logarithmic thereafter. C, D. Autocorrelation and power spectral density in the later segment. Welch's method uses a 512-step Hann window, a 256-step overlap and separate mean removal in each segment.}
+From the full record to the later segment, the lag-one autocorrelation falls from 0.995 to 0.924 in BTW, from 0.976 to 0.940 in FE, from 0.987 to 0.964 in MA and from 0.844 to 0.806 in SFE. We study sensitivity to window shifts in the later segment to reduce the influence of the change in mean.
+
+\clearpage
+\section{Multifractal estimation}
+\subsection{Constructing wavelet leaders}
+We analyze $X_t$ directly in each window $X_{t-W+1:t}$. With a local index $k$ starting at zero, set $v_{0,k}=X_{t-W+1+k}$. We use Daubechies db2 filters with two vanishing moments and $L^1$ scale normalization. Let $r=\sqrt{3}$. One step of the transform gives
+\begin{align}
+ h&=\tfrac18(1+r,\,3+r,\,3-r,\,1-r),\qquad g_m=(-1)^m h_{3-m},\\
+ v_{j,k}&=\sum_{m=0}^3 h_m v_{j-1,2k+m},\qquad
+ d_{j,k}=\sum_{m=0}^3 g_m v_{j-1,2k+m}.
+\end{align}
+Since $\sum g_m=\sum m g_m=0$, the detail filter removes constant and linear trends. We use only positions with full filter support and apply no circular padding. For the dyadic interval $\lambda_{j,k}=[2^j k,\,2^j(k+1))$, let $3\lambda$ denote its union with its two neighbors. The leader is the maximum over nested intervals \cite{wendt,abry}
+\begin{equation}
+ L_{j,k}=\max_{\lambda_{i,m}\subseteq3\lambda_{j,k},\;1\le i\le j}|d_{i,m}|.
+\end{equation}
+For each block we first take the maximum of its absolute detail coefficient and the maxima from its two children. We then take the maximum over three adjacent blocks and discard edge blocks that lack either neighbor.
+
+\subsection{Estimating log-cumulants}
+For the $n_j$ positive leaders at scale $j$, let $Y_{j,k}=\ln L_{j,k}$. If the moments follow a power law, the logarithm of the empirical moment is approximately linear in log scale,
+\begin{equation}
+ K_j(q)=\ln\!\left[\frac1{n_j}\sum_{k=1}^{n_j}\ee^{qY_{j,k}}\right]
+ \simeq A(q)+\zeta(q)\,j\ln2 .
+\end{equation}
+At $q=0$, the first derivative of $K_j$ equals the mean of $Y$ and the second equals $\overline{Y^2}-\bar Y^2$. Differentiating the right-hand side gives two regressions with intercepts,
+\begin{equation}
+ C_1(j)=\bar Y_j,\quad C_2(j)=\overline{(Y_j-\bar Y_j)^2},\qquad
+ C_p(j)\simeq b_p+c_p j\ln 2,\quad c_p=\zeta^{(p)}(0).
+\end{equation}
+\clearpage
+\begingroup
+\setlength{\intextsep}{8pt}
+\linespread{1.40}\selectfont
+The coefficient $c_1$ measures typical regularity and $c_2$ describes the curvature of $\zeta$ at zero. Under the approximation $\zeta(q)\simeq c_1q+c_2q^2/2$ with $c_2<0$, we obtain $f(\alpha)\simeq1+(\alpha-c_1)^2/(2c_2)$. This interpretation assumes scaling.
+\pic[.85]{scale}{BTW, steps 4894--5405. Points show cumulants and dashed lines show least-squares fits. For wavelet leaders, $\hat c_1=0.529$ and $\hat c_2=-0.159$.}
+
+\subsection{WTMM maxima lines}
+The kernel $\psi(u)=(1-u^2)\exp(-u^2/2)$ is proportional to the second derivative of a Gaussian. On $[-r_a,r_a]$, with $r_a=\lceil4a\rceil$, we subtract the kernel mean and normalize $\psi_a$ by the sum of its absolute values. For a maxima line $\ell$ we obtain
+\begin{equation}
+ T(a,b)=\sum_{m=-r_a}^{r_a} X_{b+m}\psi_a(m), \qquad
+ M_\ell(a)=\max_{a'\le a,\,(a',b')\in\ell}|T(a',b')|.
+\end{equation}
+Across adjacent half-octaves we link the nearest maxima of $|T|$ with matching signs of $T$ within $1.5a$. When candidates compete for a point, we choose the closer maximum, breaking ties to the left. The WTMM skeleton retains lines reaching $a=1$ \cite{muzy}.
+\pic[.83]{skeleton}{WTMM skeleton over 256 steps of BTW. Marker size increases with $M_\ell$. Blue points show the intermediate scales used to link maxima.}
+\clearpage
+\endgroup
+\subsection{Partition function and spectrum}
+Near the window edges we retain only centers for which both neighbors are available. These account for a fraction $E_a=(W-2r_a-2)/W$ of all positions. Correcting for the length of the usable interval gives
+\begin{equation}
+ Z(q,a)=E_a^{-1}\sum_\ell M_\ell(a)^q,\qquad
+ \ln Z(q,a)\simeq B(q)+\tau(q)\ln a .
+\end{equation}
+Define $p_\ell=M_\ell^q/\sum_m M_m^q$. Since $\partial_q\ln Z=\sum_\ell p_\ell\ln M_\ell$, the slope of this weighted mean against $\ln a$ estimates $\alpha(q)=\tau'(q)$. For concave $\tau$, the minimum of $q\alpha-\tau(q)$ occurs at $\alpha=\tau'(q)$, giving $f(\alpha(q))=q\alpha(q)-\tau(q)$. At $q=0$, the first two derivatives of $\ln Z$ are the mean and variance of $\ln M_\ell$. We compare their slopes $\tau'(0)$ and $\tau''(0)$ with the leader coefficients $c_1$ and $c_2$.
+\pic[.90]{spectra}{Three 512-step BTW windows. The moment order $q$ runs from $-2$ to 2 in increments of 0.1. Large markers indicate $q=0$. The span of $\alpha$ increases in the second window.}
+
+In the first of the two adjacent BTW windows the spectral span $\Delta\alpha=\alpha(-2)-\alpha(2)$ is 0.226. In the second it is 0.434. The estimate of $\tau''(0)$ falls from $-0.047$ to $-0.138$. In this example the change in curvature near zero agrees with the widening of the spectrum. We examine all realizations below to assess how typical this pattern is.
+
+\clearpage
+\section{Stability in short windows}
+\subsection{When an estimate is available}
+We move a complete window from $t=W$ to the end of the series in increments of 32 steps. We use $2^j=2,4,8,16$ for WL and $a=1,2,4,8$ for WTMM. Both regressions span three octaves, although the filter passbands differ. We fit a straight line to four equally weighted points and require at least four positive amplitudes at each level. Meeting this minimum makes estimation possible but does not guarantee accuracy.
+
+Before taking logarithms we retain only values above the larger of $10^{-10}(\max X-\min X)$ and $64\varepsilon\max |X|$, where $\varepsilon$ is machine precision. Estimates in sparse windows are therefore conditional on the retained amplitudes.
+\tabhead{Main group, full records. Availability of estimates and median $R^2$ for the second coefficient. Shape gives the percentage of valid WTMM windows with nonincreasing $\alpha(q)$ at 17 grid points from $-2$ to 2.}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+$W$ & Windows & WL, \% & WTMM, \% & Shape, \% & $R^2$ WL & $R^2$ WTMM\\\midrule
+\rows{coverage}
+\bottomrule
+\end{tabular*}\tabend
+In the later segment of the main group, WL returns estimates for all 3872 windows of length 128 and WTMM for 55.1\,\%. Exactly four leaders remain at the coarsest db2 level. Raising the minimum to five reduces availability to zero and 13.0\,\%, respectively. At $W=256$ both methods meet the four-amplitude threshold in all 3744 late windows. With a minimum of eight, availability is 100\,\% and 99.2\,\%, respectively. These results favor a 256-step window for local comparisons.
+
+\clearpage
+\subsection{Sensitivity to window shifts}
+For each series $i$ and coefficient $z$, we compare estimates in two windows, retaining a pair only if both methods yield estimates at both positions. Taking the median twice gives each file equal weight,
+\begin{equation}
+ D_z(W,h)=\med_i\;\med_{t}\left|\hat z_{i,W}(t)-\hat z_{i,W}(t-h)\right|.
+\end{equation}
+In each series we choose 23 endpoints from 7168 to 9984 in increments of 128. For $h\in\{1,32\}$ even the longest window in the comparison lies entirely after step 6000.
+\tabhead{Median absolute changes across 32 series. Pairs gives the number of valid comparisons divided by the number planned. Smaller values of the absolute change indicate greater stability.}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+$W$ & $h$ & Pairs & $c_1$ & $\tau'(0)$ & $c_2$ & $\tau''(0)$\\\midrule
+\rows{stability}
+\bottomrule
+\end{tabular*}\tabend
+At $W=256$ and $h=1$, the median absolute change in the first coefficient is 0.0407 for WL and 0.0016 for WTMM. At $h=32$ the values are 0.0228 and 0.0260, respectively. The second coefficient follows the same pattern.
+
+At $W=128$, the number of comparable pairs falls from 395 to 289 as the shift increases from one to 32 steps. For $W\ge256$ the comparison includes all 736 pairs at both shifts. This separates the effect of window position from changes in sample composition.
+
+\clearpage
+\subsection{The role of the dyadic grid}
+For $W=256$ we examine all shifts from 1 to 32 at four endpoints in each series, 7680, 8320, 8960 and 9600. WL retains every second sample at each level, so an odd shift changes the grouping. A multiple of $2^4=16$ preserves the partition of the overlapping region at all four levels. WTMM evaluates the convolution at every valid position.
+\pic[.90]{phase}{Estimates of $D_z(256,h)$ on the additional grid. Decimation accounts for the alternating peaks and troughs in the wavelet leader curves.}
+The choice of scales also matters. In 512-step windows, moving the regression range up one octave gives median absolute changes of $|\Delta c_2|=0.0667$ and $|\Delta\tau''(0)|=0.0452$. Both exceed the changes under a 32-step window shift. Reducing the linking radius from $1.5a$ to $a$ gives a median absolute change of zero.
+
+To isolate the effect of window length, we compare each window with a 1024-step window sharing its endpoint. At $W=256$ the differences in the second coefficients are 0.0223 for WL and 0.0231 for WTMM. Appendix~B gives the calculation.
+
+\clearpage
+\subsection{Assessing systematic error}
+For each length we simulate 200 independent paths $B_t=\sum_{i=1}^{t}\varepsilon_i$ with standard normal increments. Brownian self-similarity gives $\zeta(q)=q/2$, hence $c_1=1/2$ and $c_2=0$. In a second experiment using 100 paths of length 512, we vary the fraction of zeros while holding the latent dynamics fixed,
+\begin{equation}
+Y_t=0.9Y_{t-1}+\sqrt{1-0.9^2}\,\varepsilon_t,\quad
+X_t=(5+Y_t)\mathbf1\{U_t<p\},\quad U_t\sim U[0,1].
+\end{equation}
+\pic[.83]{controls}{Medians and interquartile ranges across paths. Dashed lines mark the theoretical reference values. In the lower panels, each replicate shares $Y_t,U_t$ across all values of $p$.}
+At $W=256$ the median second coefficients for Brownian motion are $-0.086$ and $-0.071$. Bias persists at $W=1024$. The choice of scales also affects the estimates \cite{oswiecimka}.
+
+Thus, even when the theoretical curvature is zero, both estimators yield negative medians. Interpreting changes in these estimates requires attention to window length and the range of scales.
+
+\clearpage
+\section{Dynamics before the change in mean activity}
+Consider two adjacent windows of length $W=512$ ending at $\hat s-W$ and $\hat s$. The endpoints depend on the entire record and are independent of the scanning grid. This retrospective analysis describes the change in mean activity and cannot estimate warning lead time.
+\pic[.87]{rolling}{BTW, $W=512$. The top panel shows the fractions of active steps and zero leaders at the first level. Lower panels show the coefficients. Shading marks two windows up to $\hat s=5405$. Gaps indicate too few amplitudes.}
+\tabhead{Estimates before the split. The last step of the window is $t$ and $p_0$ is the percentage of zeros. The span $\Delta\alpha=\alpha(-2)-\alpha(2)$ appears only for nonincreasing $\alpha(q)$.}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Series & $t$ & $p_0$, \% & $c_1$ & $c_2$ & $\tau'(0)$ & $\tau''(0)$ & $\Delta\alpha$\\\midrule
+\rows{presplit}
+\bottomrule
+\end{tabular*}\tabend
+\clearpage
+In BTW and FE the second leader coefficient falls by about 0.07. In MA it rises by 0.066. Even among the four base series, the spectral span changes in different directions. In the second SFE window, the estimated $\alpha(q)$ fails the monotonicity check.
+
+Across the main group the median changes in $c_1$ and $\tau'(0)$ are $+0.062$ and $+0.093$. For $c_2$ and $\tau''(0)$ they are $-0.0007$ and $-0.0307$. The median drop in the fraction of zeros is 23.7 percentage points. In the masking experiment (Figure~\ref{fig:controls}), increasing $p$ from 0.9 to 1 moved the median $c_2$ from $-0.607$ to $-0.086$ with the latent dynamics held fixed. This suggests a role for sparsity, although its contribution in each series is unknown.
+
+\section{Indicators before bursts of activity}
+\subsection{Defining events}
+The data lack avalanche labels. In BTW, activity remains positive after step 5094 through the end of the record. For each series we take the 99th percentile over steps 6001--8000 as the threshold $u$, rounding the quantile index up. Over steps 8001--10\,000, step $e$ qualifies if
+\begin{equation}
+ X_e>u,\qquad \max_{1\le k\le64}X_{e-k}\le u .
+\end{equation}
+This rule prevents successive exceedances from producing consecutive events. For each file with events we draw 32 control times without replacement from the same period, requiring the same 64-step history and $X_e\le u$. The main group yields 116 events in 31 files and 992 controls. For BTW, the threshold is 158 with no exceedances in the last 2000 steps. The seven sparse series contribute another 32 events, analyzed separately.
+\clearpage
+\pic[.91]{example}{First qualifying event in FE, step 8365. The 256-step windows end at steps 8108 and 8364. The earlier peak falls outside the 64-step quiet period.}
+\subsection{Changes in the indicators}
+Let $g$ denote the number of observations we skip immediately before event $e$. For each coefficient $z$ we compare the estimate with the earlier window ending $W$ steps before the nearest window ends,
+\begin{equation}
+ \delta_z(e,g)=\hat z_W(e-1-g)-\hat z_W(e-1-W),\qquad 0\le g\le W .
+\end{equation}
+At $g=0$ the two windows are disjoint. The last observation at $e-1$ precedes the burst.
+\pic[.805]{profiles}{Changes at $W=256$. We take medians first across times within each series, then across series. The axis for $g$ is categorical. Adjacent points represent unequal time intervals.}
+
+\clearpage
+\subsection{Comparison with controls}
+A single file may contain several events close together. To keep such files from dominating the group summary, we compute a difference of medians within each series $i$,
+\begin{equation}
+ d_{i,z}=\med_{e\in\mathcal E_i}\delta_z(e,0)-
+         \med_{e\in\mathcal C_i}\delta_z(e,0),\qquad
+ d_z=\med_i\,d_{i,z}.
+\end{equation}
+The sets $\mathcal E_i$ and $\mathcal C_i$ contain event and control times with valid estimates from both methods in both windows. The median of differences can differ from the difference of medians.
+\tabhead{Main group. $n$ counts files with both types of observation. Event and Control give separate medians. $Q_1,Q_3$ are quartiles of $d_{i,z}$ and $n_+$ counts files with $d_{i,z}>0$.}
+\label{tab:contrast}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrrr@{}}
+\toprule
+$W$ & $z$ & $n$ & Event & Control & $d_z$ & $Q_1$ & $Q_3$ & $n_+$\\\midrule
+\rows{event}
+\bottomrule
+\end{tabular*}\tabend
+\pic[.88]{contrast}{Contrasts by series at $W=256$. Diamonds show medians and thick segments span the middle 50\,\% of values. The dashed vertical line marks zero difference.}
+\clearpage
+At $W=256$, the change in $c_2$ before bursts is below the control change in 20 of 31 files. The count is the same for $\tau''(0)$. The interquartile ranges for all four coefficients include zero. They describe variation across series and carry no confidence level.
+
+At $W=128$, only 41 of the 116 events and 338 of the 992 controls qualify. The sign of the $c_1$ contrast changes along with the composition of the sample. At $W=512$, all pairs in the main group qualify, but the $c_2$ contrast shrinks to $-0.0050$ and the $\tau''(0)$ contrast becomes positive.
+
+At $W=256$ we could compare the spectral span $\Delta\alpha$ for 96 of 116 events and 730 of 992 controls. In the 29 files with both types of observation, the median contrast in span is $+0.021$, with first and third quartiles of $-0.037$ and $+0.092$. The sample shows no consistent narrowing of the spectrum before bursts.
+
+\section{Sensitivity analysis}
+\subsection{Choice of event definition}
+We first vary the percentile while retaining the 64-step quiet period. At each threshold we recompute the set of eligible controls. Raising the threshold reduces the number of eligible files and therefore changes the composition of the group.
+\tabhead{Median contrasts $d_z$ at $W=256$. We estimate the threshold separately in each file.}
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule
+Percentile & Events & Series & $c_1$ & $c_2$ & $\tau'(0)$ & $\tau''(0)$\\\midrule
+\rows{threshold}
+\bottomrule
+\end{tabular*}\tabend
+\clearpage
+All four median contrasts are negative at each of the three thresholds. The magnitude of the $c_2$ contrast at the 99th percentile is about twice that at the 99.5th percentile.
+
+At the main threshold we draw controls with 20 random seeds (1729--1748), keeping the same bursts and $W=256$. All four medians remain negative across all 20 samples. The $c_2$ contrast ranges from $-0.0198$ to $-0.0065$ and the $\tau''(0)$ contrast from $-0.0180$ to $-0.0040$. These ranges capture only the effect of control selection.
+
+Our second definition uses maximal runs $[a,b]$ of positive activity bounded by zeros on both sides. Episode mass $S=\sum_{t=a}^b X_t$ sums activity over time and may count a given site more than once. We classify a completed episode as large if its mass reaches or exceeds the 95th percentile in its file. We compare two 256-step windows before the onset $a$. Selection depends on future mass, so this check is retrospective.
+
+Across the 39 files we found 14\,463 episodes, of which 14\,433 were complete. Of 806 large episodes with sufficient history, 805 yielded estimates from both methods in both windows. The main group accounted for 566 of these. Across its 32 files the median changes in $c_1$ and $c_2$ are $+0.0114$ and $-0.00006$, while those in $\tau'(0)$ and $\tau''(0)$ are $+0.0278$ and $-0.0089$. These are changes from the earlier window without control subtraction. They describe a different event type over a different observation period.
+
+\clearpage
+\subsection{Limits of interpretation}
+With four scales, a linear fit has only two residual degrees of freedom. A high $R^2$ alone cannot establish a power law. In the later segment of the \ns{} group at $W=512$, for example, WTMM yields estimates in every window but $\alpha(q)$ is nonincreasing in just 0.9\,\% of them. The slope fit and the shape of the spectrum require separate checks.
+
+Overlapping windows, shared segments and repeated events within a realization limit the number of independent observations. Aggregation by file gives every series equal weight in the final median, although dependence across files remains. The interquartile ranges in Table~\ref{tab:contrast} describe the spread across series.
+
+\section{Conclusions}
+With 256-step windows both methods yield estimates in all 3744 late windows of the main group. WTMM is less sensitive to window position when estimates update at every step. Wavelet leaders yield more estimates at 128 steps, though this result depends strongly on the minimum leader count. The methods have similar stability for a 32-step shift.
+
+We find a small median decrease in the second coefficients before threshold bursts. The sign varies across files and the change in $c_2$ is close to zero before completed episodes. The estimates describe the behavior of the indicators. Testing forecasts of physical avalanches would require independent labels and new realizations with fixed rules for the automaton.
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{9}
+\linespread{1.6}\normalsize\selectfont
+\setlength{\itemsep}{14pt}
+\raggedright
+\bibitem{bak} Bak P., Tang C., Wiesenfeld K. Self-organized criticality. An explanation of the $1/f$ noise. \textit{Physical Review Letters}, 59, 381--384 (1987). \doi{10.1103/PhysRevLett.59.381}.
+\bibitem{dmitriev} Dmitriev A., Kornilov V., Dmitriev V., Abbas N. Early Warning Signals for Critical Transitions in Sandpile Cellular Automata. \textit{Frontiers in Physics}, 10, 839383 (2022). \doi{10.3389/fphy.2022.839383}.
+\bibitem{muzy} Muzy J.-F., Bacry E., Arneodo A. The multifractal formalism revisited with wavelets. \textit{International Journal of Bifurcation and Chaos}, 4, 245--302 (1994). \doi{10.1142/S0218127494000204}.
+\bibitem{wendt} Wendt H., Roux S. G., Abry P. Bootstrap for log wavelet leaders cumulant based multifractal analysis. \href{https://www.eurasip.org/Proceedings/Eusipco/Eusipco2006/papers/1568980529.pdf}{\textit{14th European Signal Processing Conference (EUSIPCO)}}, Florence (2006).
+\bibitem{abry} Abry P., Jaffard S., Wendt H. Irregularities and Scaling in Signal and Image Processing. Multifractal Analysis. \href{https://arxiv.org/abs/1210.0482}{arXiv 1210.0482} (2012).
+\bibitem{oswiecimka} Oświęcimka P., Kwapień J., Drożdż S. Wavelet versus detrended fluctuation analysis of multifractal structures. \textit{Physical Review E}, 74, 016103 (2006). \doi{10.1103/PhysRevE.74.016103}.
+\end{thebibliography}
+\clearpage
+\linespread{1.08}\selectfont
+\phantomsection
+\addcontentsline{toc}{section}{Appendix A. Series characteristics}
+\section*{Appendix A. Series characteristics}
+\small
+\noindent The mean, percentage of zeros $p_0$ and maximum refer to the full record. $R_s^2$ is the fraction of the sum of squares explained by the split $\hat s$. The lag-one correlation $\rho_1$ uses steps 6001--10\,000 and is rounded to two decimal places. The threshold $u$ uses steps 6001--8000. $m$ counts events after step 8000 under the main definition.
+\par\medskip
+{\centering\linespread{1}\footnotesize\selectfont\renewcommand{\arraystretch}{.98}\let\textsf\textrm
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+File & $\bar X$ & $p_0$, \% & $\max X$ & $\hat s$ & $R_s^2$ & $\rho_1$ & $u$ & $m$\\\midrule
+\rows{inventory}
+\bottomrule
+\end{tabular*}\par}
+\medskip
+\noindent\textbf{Reproducibility.} We verified checksums for all 39 series. The main analysis uses random seed 1729. The notebook includes intermediate results and consistency checks and generates the tables and figures used in the paper.
+
+\clearpage
+\linespread{1.45}\normalsize\selectfont
+\phantomsection
+\addcontentsline{toc}{section}{Appendix B. Methodological notes}
+\section*{Appendix B. Methodological notes}
+\renewcommand{\theequation}{\text{B}.\arabic{equation}}
+\setcounter{equation}{0}
+\subsection*{Interpreting log-cumulants}
+We use natural logarithms for both $C_1$ and $C_2$. Let $\ell_j$ denote log scale. With equal weights and a fitted intercept, the slope has the explicit form
+\begin{equation}
+ \hat c_p=\frac{\sum_j(\ell_j-\bar\ell) C_p(j)}
+                  {\sum_j(\ell_j-\bar\ell)^2}.
+\end{equation}
+For $C_2$ the variance of log amplitudes uses the number of positive amplitudes $n_j$ as its denominator. This follows from the second derivative of the logarithm of the empirical moment. Multiplying the signal by a positive constant adds a constant to $C_1$ and leaves $C_2$ unchanged. Both slopes are invariant as long as the set of retained amplitudes stays the same. The tests verify this property.
+
+\subsection*{Stability and accuracy}
+To assess sensitivity to length, replace the second window in $D_z$ with a 1024-step window sharing the same endpoint. At $W=256$, median absolute differences from the long window are 0.0417 and 0.0396 for $c_1$ and $\tau'(0)$, and 0.0223 and 0.0231 for $c_2$ and $\tau''(0)$. The longer window includes more of the past, so this comparison measures sensitivity to the amount of history included.
+
+The Brownian experiment provides known theoretical reference values. For each of the $m$ available estimates we measure the deviation from the reference $z_0$ and compute
+\begin{equation}
+ \mathrm{RMSE}=\sqrt{\frac{1}{m}\sum_{i=1}^{m}(\hat z_i-z_0)^2}.
+\end{equation}
+At $W=256$ both methods yield estimates on all 200 paths. For the first coefficient the RMSE is 0.0676 for WL and 0.0817 for WTMM. For the second it is 0.0918 and 0.0780, respectively. At $W=128$, WTMM yields estimates on only 82 of 200 paths. Selection of the eligible windows complicates a direct accuracy comparison at that length.
+
+\end{document}
