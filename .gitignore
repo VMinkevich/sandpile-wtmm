@@ -1,0 +1,35 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.cache/
+/tmp/
+.DS_Store
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.zip
+*.aux
+*.out
+*.log
+*.toc
+*.synctex.gz
+# В локальной папке хранятся исходные учебные данные.
+/data/raw/*
+!/data/raw/.gitkeep
+
+# В Git остаются исходник статьи, два итоговых PDF и график для README.
+/report/generated/
+/output/figures/*.pdf
+/output/pdf/*.pdf
+!/output/pdf/sandpile.pdf
+!/output/pdf/sandpile-notebook.pdf

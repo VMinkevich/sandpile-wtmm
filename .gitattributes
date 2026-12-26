@@ -1,0 +1,12 @@
+*.py text eol=lf
+*.tex text eol=lf
+*.md text eol=lf
+*.ipynb text eol=lf
+*.csv text eol=lf
+Makefile text eol=lf
+requirements*.txt text eol=lf
+data/raw/*.csv -text
+*.pdf binary
+*.gz binary
+*.png binary
+output/tables/** linguist-generated=true
